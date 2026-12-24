@@ -1,0 +1,12 @@
+{
+  "upstream_repo": "https://github.com/78/xiaozhi-esp32.git",
+  "upstream_commit": "275a70764fb24fb7c9bd0e2aee5112d51a313902",
+  "upstream_version": "2.6.1",
+  "esp_idf_repo": "https://github.com/espressif/esp-idf.git",
+  "esp_idf_ref": "release/v6.1",
+  "esp_idf_commit": "f055aa2808c74600d73215977dc53365f2b4010d",
+  "board": "waveshare/esp32-s3-touch-lcd-1.54",
+  "language": "ar-SA",
+  "wake_word": "disabled",
+  "target": "esp32s3"
+}

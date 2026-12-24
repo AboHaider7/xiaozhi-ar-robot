@@ -1,0 +1,122 @@
+name: build-firmware
+
+# Builds the Arabic emote-face firmware for the Waveshare ESP32-S3-Touch-LCD-1.54.
+# Everything that identifies upstream, the board and the toolchain lives in
+# upstream.lock.json, so a rebuild of the same commit produces the same image.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'overlay/**'
+      - 'scripts/**'
+      - 'upstream.lock.json'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
+
+      - name: Read upstream.lock.json
+        id: lock
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          d = json.load(open('upstream.lock.json'))
+          for key in ('upstream_repo', 'upstream_commit', 'upstream_version',
+                      'esp_idf_repo', 'esp_idf_commit', 'board', 'language',
+                      'wake_word'):
+              print(f"{key}={d[key]}")
+          PY
+
+      - name: Cache ESP-IDF tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.espressif
+          key: espressif-${{ steps.lock.outputs.esp_idf_commit }}-esp32s3-v1
+
+      - name: Fetch ESP-IDF at the pinned commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/idf"
+          cd "$RUNNER_TEMP/idf"
+          git init -q .
+          git remote add origin "${{ steps.lock.outputs.esp_idf_repo }}"
+          git fetch -q --depth 1 origin "${{ steps.lock.outputs.esp_idf_commit }}"
+          git checkout -q FETCH_HEAD
+          git submodule update --init --recursive --depth 1
+          echo "IDF_PATH=$PWD" >> "$GITHUB_ENV"
+
+      - name: Install ESP-IDF tools for esp32s3
+        run: |
+          cd "$IDF_PATH"
+          ./install.sh esp32s3
+          echo "IDF_TOOLS_PATH=$HOME/.espressif" >> "$GITHUB_ENV"
+
+      - name: Fetch upstream XiaoZhi at the pinned commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/upstream"
+          cd "$RUNNER_TEMP/upstream"
+          git init -q .
+          git remote add origin "${{ steps.lock.outputs.upstream_repo }}"
+          git fetch -q --depth 1 origin "${{ steps.lock.outputs.upstream_commit }}"
+          git checkout -q FETCH_HEAD
+          echo "UPSTREAM_DIR=$PWD" >> "$GITHUB_ENV"
+
+      - name: Apply overlay patches
+        run: |
+          cd "$UPSTREAM_DIR"
+          for p in "$GITHUB_WORKSPACE"/overlay/patches/*.patch; do
+            echo "applying $(basename "$p")"
+            git apply --whitespace=nowarn "$p"
+          done
+          git status --short
+
+      - name: Build firmware
+        run: |
+          . "$IDF_PATH/export.sh"
+          cd "$UPSTREAM_DIR"
+          python3 scripts/build.py "${{ steps.lock.outputs.board }}" \
+            --language "${{ steps.lock.outputs.language }}" \
+            --wake-word "${{ steps.lock.outputs.wake_word }}"
+
+      - name: Package images
+        run: |
+          . "$IDF_PATH/export.sh"
+          cd "$UPSTREAM_DIR"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp build/xiaozhi.bin "$GITHUB_WORKSPACE/dist/xiaozhi-app.bin"
+          python3 -m esptool --chip esp32s3 merge-bin \
+            -o "$GITHUB_WORKSPACE/dist/xiaozhi-full.bin" \
+            --flash-mode dio --flash-freq 80m --flash-size 16MB \
+            0x0 build/bootloader/bootloader.bin \
+            0x8000 build/partition_table/partition-table.bin \
+            0xd000 build/ota_data_initial.bin \
+            0x20000 build/xiaozhi.bin \
+            0x800000 build/configured_assets.bin
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum xiaozhi-app.bin xiaozhi-full.bin > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload firmware images
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-ar-emote-${{ steps.lock.outputs.upstream_version }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            dist/xiaozhi-full.bin
+            dist/xiaozhi-app.bin
+            dist/SHA256SUMS.txt

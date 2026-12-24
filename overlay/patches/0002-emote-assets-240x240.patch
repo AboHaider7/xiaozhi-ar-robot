@@ -1,0 +1,161 @@
+diff --git a/main/emote_assets/240_240/config.json b/main/emote_assets/240_240/config.json
+new file mode 100644
+index 0000000..4da7195
+--- /dev/null
++++ b/main/emote_assets/240_240/config.json
+@@ -0,0 +1,5 @@
++{
++    "text_font": "font_puhui_common_16_4",
++    "emoji_collection": "emoji_large",
++    "wakenet_model": "srmodels.bin"
++}
+diff --git a/main/emote_assets/240_240/emote.json b/main/emote_assets/240_240/emote.json
+new file mode 100644
+index 0000000..abc11c8
+--- /dev/null
++++ b/main/emote_assets/240_240/emote.json
+@@ -0,0 +1,22 @@
++[
++    {"emote": "happy",       "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "laughing",    "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "funny",       "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "loving",      "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "embarrassed", "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "confident",   "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "delicious",   "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "sad",         "src": "Sad.eaf",       "loop": true,  "fps": 20},
++    {"emote": "crying",      "src": "cry.eaf",       "loop": true,  "fps": 20},
++    {"emote": "sleepy",      "src": "sleep.eaf",     "loop": true,  "fps": 20},
++    {"emote": "silly",       "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "angry",       "src": "angry.eaf",     "loop": true,  "fps": 20},
++    {"emote": "surprised",   "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "shocked",     "src": "shocked.eaf",   "loop": true,  "fps": 20},
++    {"emote": "thinking",    "src": "confused.eaf",  "loop": true,  "fps": 20},
++    {"emote": "winking",     "src": "neutral.eaf",   "loop": true,  "fps": 20},
++    {"emote": "relaxed",     "src": "Happy.eaf",     "loop": true,  "fps": 20},
++    {"emote": "confused",    "src": "confused.eaf",  "loop": true,  "fps": 20},
++    {"emote": "neutral",     "src": "winking.eaf",   "loop": false, "fps": 20},
++    {"emote": "idle",        "src": "neutral.eaf",   "loop": false, "fps": 20}
++]
+diff --git a/main/emote_assets/240_240/layout.json b/main/emote_assets/240_240/layout.json
+new file mode 100644
+index 0000000..8b405a7
+--- /dev/null
++++ b/main/emote_assets/240_240/layout.json
+@@ -0,0 +1,116 @@
++[
++  {
++    "type": "anim",
++    "name": "eye_anim",
++    "align": "GFX_ALIGN_CENTER",
++    "x": 0,
++    "y": 8,
++    "anim": {
++      "mirror": "auto"
++    }
++  },
++  {
++    "type": "anim",
++    "name": "emerg_dlg",
++    "align": "GFX_ALIGN_CENTER",
++    "x": 0,
++    "y": 8,
++    "anim": {
++      "mirror": "auto"
++    }
++  },
++  {
++    "type": "image",
++    "name": "status_icon",
++    "align": "GFX_ALIGN_TOP_MID",
++    "x": -100,
++    "y": 6
++  },
++  {
++    "type": "image",
++    "name": "charge_icon",
++    "align": "GFX_ALIGN_TOP_MID",
++    "x": -74,
++    "y": 14
++  },
++  {
++    "type": "label",
++    "name": "battery_label",
++    "align": "GFX_ALIGN_TOP_MID",
++    "x": -104,
++    "y": 17,
++    "width": 30,
++    "height": 18,
++    "label": {
++      "color": 16777215,
++      "text_align": "GFX_TEXT_ALIGN_CENTER",
++      "long_mode": {
++        "type": "GFX_LABEL_LONG_SCROLL",
++        "loop": true,
++        "speed": 10
++      }
++    }
++  },
++  {
++    "type": "label",
++    "name": "toast_label",
++    "align": "GFX_ALIGN_TOP_MID",
++    "x": 22,
++    "y": 4,
++    "width": 180,
++    "height": 32,
++    "label": {
++      "color": 16777215,
++      "text_align": "GFX_TEXT_ALIGN_CENTER",
++      "long_mode": {
++        "type": "GFX_LABEL_LONG_SCROLL",
++        "loop": true,
++        "speed": 10
++      }
++    }
++  },
++  {
++    "type": "label",
++    "name": "clock_label",
++    "align": "GFX_ALIGN_TOP_MID",
++    "x": 0,
++    "y": 4,
++    "width": 70,
++    "height": 32,
++    "label": {
++      "color": 16777215,
++      "text_align": "GFX_TEXT_ALIGN_CENTER",
++      "long_mode": {
++        "type": "GFX_LABEL_LONG_CLIP"
++      }
++    }
++  },
++  {
++    "type": "anim",
++    "name": "listen_anim",
++    "align": "GFX_ALIGN_TOP_MID",
++    "x": 0,
++    "y": 0,
++    "anim": {
++      "mirror": "false"
++    }
++  },
++  {
++    "type": "timer",
++    "name": "clock_timer",
++    "timer": {
++      "period": 1000,
++      "repeat_count": -1
++    }
++  },
++  {
++    "type": "qrcode",
++    "name": "qrcode",
++    "align": "GFX_ALIGN_CENTER",
++    "x": 0,
++    "y": 0,
++    "qrcode": {
++      "size": 150
++    }
++  }
++]

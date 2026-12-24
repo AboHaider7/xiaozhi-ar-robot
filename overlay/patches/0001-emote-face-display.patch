@@ -1,0 +1,166 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index 2e46a3d..140836c 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -548,6 +548,9 @@ elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_54)
+     set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
+     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
+     set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)
++    set(EMOTE_RESOLUTION "240_240")
++    set(EMOTE_154_STAGING "${CMAKE_BINARY_DIR}/waveshare-1.54-emote-assets")
++    set(EMOTE_EXTERNAL_PATH "${EMOTE_154_STAGING}")
+ elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_LCD_0_85)
+     set(BOARD_DIR "waveshare/esp32-s3-lcd-0.85")
+     set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
+@@ -1378,6 +1381,32 @@ if(CONFIG_BOARD_TYPE_ESP_VOCAT OR CONFIG_BOARD_TYPE_CYBERAI_VOCAT_V2_0 OR CONFIG
+     endif()
+ endif()
+ 
++# 240x240 emote pack for the Waveshare 1.54": the stock packs only ship 320_240, 360_360
++# and 1024_600 layouts, so this board supplies its own 240_240 layout and emote table.
++# The pack lives outside main/boards because scripts/build.py treats every config.json
++# under main/boards as a board definition. Eye animations come from
++# esp_emote_assets/emoji_large (125x160).
++if(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_54)
++    find_component_by_pattern("esp_emote_assets" EMOTE_ASSETS_COMPONENT EMOTE_ASSETS_PATH)
++    if(EMOTE_ASSETS_PATH)
++        file(REMOVE_RECURSE "${EMOTE_154_STAGING}")
++        file(REMOVE
++            "${CMAKE_BINARY_DIR}/expression_assets.bin"
++            "${CMAKE_BINARY_DIR}/expression_assets.bin.validated"
++        )
++        file(MAKE_DIRECTORY "${EMOTE_154_STAGING}/240_240")
++        file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/emote_assets/240_240/"
++             DESTINATION "${EMOTE_154_STAGING}/240_240")
++        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
++            "${CMAKE_CURRENT_SOURCE_DIR}/emote_assets/240_240/layout.json"
++            "${CMAKE_CURRENT_SOURCE_DIR}/emote_assets/240_240/emote.json"
++            "${CMAKE_CURRENT_SOURCE_DIR}/emote_assets/240_240/config.json"
++        )
++    else()
++        message(WARNING "esp_emote_assets component not found; emote face assets will be skipped")
++    endif()
++endif()
++
+ if(CONFIG_BOARD_TYPE_ESP_HI)
+ # Pin AAF assets to a fixed image_player commit so builds stay reproducible.
+ # Only pack AAF files referenced by emoji_display.cc — the full test_8bit set
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index ccae913..9ebe219 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -976,7 +976,8 @@ choice DISPLAY_STYLE
+         depends on BOARD_TYPE_ESP32_S3_BOX || BOARD_TYPE_ESP32_S3_BOX_3 \
+             || BOARD_TYPE_ESP_VOCAT || BOARD_TYPE_CYBERAI_VOCAT_V2_0 || BOARD_TYPE_CYBERAI_VOCAT_V2_1 \
+             || BOARD_TYPE_LICHUANG_DEV_S3 || BOARD_TYPE_RYMCU_BIGSMART \
+-            || BOARD_TYPE_ESP_SENSAIRSHUTTLE || BOARD_TYPE_STACKCHAN
++            || BOARD_TYPE_ESP_SENSAIRSHUTTLE || BOARD_TYPE_STACKCHAN \
++            || BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_1_54
+ endchoice
+ 
+ config JC4827W543_EXTERNAL_AMP
+diff --git a/main/assets.cc b/main/assets.cc
+index aff9540..0bebd53 100644
+--- a/main/assets.cc
++++ b/main/assets.cc
+@@ -488,6 +488,9 @@ bool Assets::EmoteStrategy::Apply(Assets* assets, bool refresh_display_theme) {
+     auto display = Board::GetInstance().GetDisplay();
+     if (display != nullptr) {
+         display->LoadAssets();
++        // Emote packs have no "robot_2"; ask for the neutral face as soon as the pack is
++        // mounted so the device has a face even while it is still provisioning.
++        display->SetEmotion("neutral");
+     }
+     return true;
+ }
+diff --git a/main/boards/waveshare/esp32-s3-touch-lcd-1.54/config.json b/main/boards/waveshare/esp32-s3-touch-lcd-1.54/config.json
+index fde48a8..62b078c 100644
+--- a/main/boards/waveshare/esp32-s3-touch-lcd-1.54/config.json
++++ b/main/boards/waveshare/esp32-s3-touch-lcd-1.54/config.json
+@@ -7,7 +7,11 @@
+             "name": "esp32-s3-touch-lcd-1.54",
+             "sdkconfig_append": [
+                 "CONFIG_USE_WECHAT_MESSAGE_STYLE=n",
+-                "CONFIG_USE_DEVICE_AEC=y"
++                "CONFIG_USE_DEVICE_AEC=y",
++                "CONFIG_USE_EMOTE_MESSAGE_STYLE=y",
++                "CONFIG_MMAP_FILE_NAME_LENGTH=32",
++                "CONFIG_FLASH_EXPRESSION_ASSETS=y",
++                "CONFIG_EMOTE_DEF_BG_COLOR=0xFFFFFF"
+             ]
+         }
+     ]
+diff --git a/main/boards/waveshare/esp32-s3-touch-lcd-1.54/esp32-s3-touch-lcd-1.54.cc b/main/boards/waveshare/esp32-s3-touch-lcd-1.54/esp32-s3-touch-lcd-1.54.cc
+index 4fd6788..b29695c 100644
+--- a/main/boards/waveshare/esp32-s3-touch-lcd-1.54/esp32-s3-touch-lcd-1.54.cc
++++ b/main/boards/waveshare/esp32-s3-touch-lcd-1.54/esp32-s3-touch-lcd-1.54.cc
+@@ -1,6 +1,7 @@
+ #include "wifi_board.h"
+ #include "codecs/box_audio_codec.h"
+ #include "display/lcd_display.h"
++#include "display/emote_display.h"
+ #include "system_reset.h"
+ #include "application.h"
+ #include "button.h"
+@@ -57,7 +58,7 @@ private:
+     CustomButton volume_up_button_;
+     CustomButton volume_down_button_;
+     i2c_master_bus_handle_t i2c_bus_;
+-    LcdDisplay* display_;
++    Display* display_;
+     PowerManager* power_manager_ = nullptr;
+     PowerSaveTimer* power_save_timer_ = nullptr;
+ 
+@@ -147,12 +148,19 @@ private:
+         ret = esp_lcd_touch_new_i2c_cst816s(tp_io_handle, &tp_cfg, &touch_handle);
+         if (ret == ESP_OK)
+         {
++#if CONFIG_USE_EMOTE_MESSAGE_STYLE
++            // EmoteDisplay has its own renderer and never initialises LVGL, so there is
++            // no default LVGL display to attach the touch input device to. Tap-to-talk on
++            // this board is the PWR button; the touch panel stays idle in emote mode.
++            ESP_LOGI(TAG, "Touch panel ready, no LVGL input device in emote mode");
++#else
+             const lvgl_port_touch_cfg_t touch_cfg = {
+                 .disp = lv_display_get_default(), 
+                 .handle = touch_handle,
+             };
+             lvgl_port_add_touch(&touch_cfg);
+             ESP_LOGI(TAG, "Touch panel initialized successfully");
++#endif
+         }
+     }
+ 
+@@ -189,10 +197,32 @@ private:
+         esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY);
+         esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
+ 
++        // The LVGL display class used to turn the panel on from its own constructor; the
++        // emote display does not, and the ST7789 driver only sends SLPOUT, never DISPON.
++        esp_err_t disp_err = esp_lcd_panel_disp_on_off(panel, true);
++        if (disp_err != ESP_OK && disp_err != ESP_ERR_NOT_SUPPORTED) {
++            ESP_ERROR_CHECK(disp_err);
++        }
++
+         
++#if CONFIG_USE_EMOTE_MESSAGE_STYLE
++        display_ = new emote::EmoteDisplay(panel, panel_io, DISPLAY_WIDTH, DISPLAY_HEIGHT);
++        // The emote renderer only repaints dirty regions, so anything it has not touched
++        // keeps whatever the glass held. Clear the panel once with the same value the LVGL
++        // class used (white data, which this inverted panel shows as black).
++        static uint16_t clear_line[DISPLAY_WIDTH];
++        for (int x = 0; x < DISPLAY_WIDTH; x++) {
++            clear_line[x] = 0xFFFF;
++        }
++        for (int y = 0; y < DISPLAY_HEIGHT; y++) {
++            esp_lcd_panel_draw_bitmap(panel, 0, y, DISPLAY_WIDTH, y + 1, clear_line);
++        }
++        static_cast<emote::EmoteDisplay*>(display_)->RefreshAll();
++#else
+         display_ = new SpiLcdDisplay(panel_io, panel,
+                                     DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY
+                                     );
++#endif
+     }
+ 
+     void InitializeButtons() {
