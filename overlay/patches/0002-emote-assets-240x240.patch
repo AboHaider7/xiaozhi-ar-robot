@@ -47,9 +47,9 @@ index 0000000..8b405a7
 +  {
 +    "type": "anim",
 +    "name": "eye_anim",
-+    "align": "GFX_ALIGN_CENTER",
-+    "x": 0,
-+    "y": 8,
++    "align": "GFX_ALIGN_TOP_LEFT",
++    "x": -15,
++    "y": 40,
 +    "anim": {
 +      "mirror": "auto"
 +    }
@@ -57,9 +57,9 @@ index 0000000..8b405a7
 +  {
 +    "type": "anim",
 +    "name": "emerg_dlg",
-+    "align": "GFX_ALIGN_CENTER",
-+    "x": 0,
-+    "y": 8,
++    "align": "GFX_ALIGN_TOP_LEFT",
++    "x": -15,
++    "y": 40,
 +    "anim": {
 +      "mirror": "auto"
 +    }
