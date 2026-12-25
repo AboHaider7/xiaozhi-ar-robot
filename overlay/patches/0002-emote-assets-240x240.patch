@@ -31,11 +31,11 @@ index 0000000..abc11c8
 +    {"emote": "surprised",   "src": "Happy.eaf",     "loop": true,  "fps": 20},
 +    {"emote": "shocked",     "src": "shocked.eaf",   "loop": true,  "fps": 20},
 +    {"emote": "thinking",    "src": "confused.eaf",  "loop": true,  "fps": 20},
-+    {"emote": "winking",     "src": "neutral.eaf",   "loop": true,  "fps": 20},
++    {"emote": "winking",     "src": "winking.eaf",   "loop": true,  "fps": 20},
 +    {"emote": "relaxed",     "src": "Happy.eaf",     "loop": true,  "fps": 20},
 +    {"emote": "confused",    "src": "confused.eaf",  "loop": true,  "fps": 20},
-+    {"emote": "neutral",     "src": "winking.eaf",   "loop": false, "fps": 20},
-+    {"emote": "idle",        "src": "neutral.eaf",   "loop": false, "fps": 20}
++    {"emote": "neutral",     "src": "neutral.eaf",   "loop": true,  "fps": 20},
++    {"emote": "idle",        "src": "neutral.eaf",   "loop": true,  "fps": 20}
 +]
 diff --git a/main/emote_assets/240_240/layout.json b/main/emote_assets/240_240/layout.json
 new file mode 100644
